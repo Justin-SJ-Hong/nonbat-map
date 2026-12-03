@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { won, propertyTypes, regionName, koreanDate } from '~~/shared/farmland'
+import { won, pricePerSquareMeter, propertyTypes, regionName, koreanDate } from '~~/shared/farmland'
 
 import { regionDesignation } from '~~/shared/region-designations'
 
@@ -67,7 +67,7 @@ if (error.value) setResponseStatus(error.value.statusCode || 500)
             </button>
           </ClientOnly>
         </div>
-        <small>온비드 농지 공매 · 최저입찰가 낮은 순</small>
+        <small>온비드 농지 공매 · {{ route.query.sort === 'unitPrice' ? '㎡당 가격 낮은 순' : '최저입찰가 낮은 순' }}</small>
         <p
           v-if="!data.rows.length"
           class="notice"
@@ -94,6 +94,7 @@ if (error.value) setResponseStatus(error.value.statusCode || 500)
                 :sample="data.sample"
               />
               <span class="price">{{ won(l.price) }} <small>{{ l.priceLabel }}</small></span>
+              <small v-if="pricePerSquareMeter(l) !== null">㎡당 {{ won(pricePerSquareMeter(l)) }}</small>
               <small>{{ l.area ? l.area.toLocaleString('ko-KR') + '㎡' : '면적 미확인' }} · {{ koreanDate(l.deadline) }} 마감</small>
             </NuxtLink>
           </li>

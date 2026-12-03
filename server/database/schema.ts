@@ -7,6 +7,7 @@ export const listings = pgTable('listings', {
   propertyType: text().$type<PropertyType>().notNull().default('0010'),
   bundled: boolean().notNull().default(false),
   itemNumber: text(),
+  areaCheckedAt: timestamp({ withTimezone: true, mode: 'string' }),
   originalAddress: text(),
   region: text().notNull(),
   town: text().notNull(),

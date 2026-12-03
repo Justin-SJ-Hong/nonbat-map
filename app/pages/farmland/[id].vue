@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { regionName, won, koreanDate } from '~~/shared/farmland'
+import { regionName, won, koreanDate, pricePerSquareMeter } from '~~/shared/farmland'
 
 import { designationEffectiveDate, designationSource, regionDesignation } from '~~/shared/region-designations'
 
@@ -51,9 +51,9 @@ onBeforeUnmount(() => {
       <dt>{{ row.priceLabel }}</dt><dd class="price">
         {{ won(row.price) }}
       </dd>
-      <dt>토지 면적</dt><dd>{{ row.area ? row.area.toLocaleString('ko-KR') + '㎡' : '미확인' }}</dd>
-      <template v-if="row.price !== null && row.area && row.comparableArea">
-        <dt>㎡당 가격</dt><dd>{{ won(Math.round(row.price / row.area)) }}</dd>
+      <dt>공매 면적</dt><dd>{{ row.area ? row.area.toLocaleString('ko-KR') + '㎡' : '미확인' }}</dd>
+      <template v-if="pricePerSquareMeter(row) !== null">
+        <dt>㎡당 가격</dt><dd>{{ won(pricePerSquareMeter(row)) }}</dd>
       </template>
       <dt>입찰 마감</dt><dd>{{ koreanDate(row.deadline) }} {{ new Date(row.deadline).toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false }) }}</dd>
       <template v-if="row.bundled">
@@ -89,7 +89,7 @@ onBeforeUnmount(() => {
         v-for="t in data.nearby"
         :key="t.id"
       >
-        {{ t.month }} · {{ t.town }} · {{ t.area }}㎡ · 실거래가 {{ won(t.price) }}
+        {{ t.month }} · {{ t.town }} · {{ t.area }}㎡ · 실거래가 {{ won(t.price) }} · ㎡당 {{ won(Math.round(t.price / t.area)) }}
       </li>
     </ul>
     <p v-else>

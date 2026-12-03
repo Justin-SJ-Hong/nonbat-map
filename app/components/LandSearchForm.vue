@@ -116,6 +116,15 @@ onMounted(() => {
         >지정 지역만</option>
       </select>
     </label>
+    <label>정렬
+      <select name="sort">
+        <option value="price">최저입찰가 낮은 순</option>
+        <option
+          value="unitPrice"
+          :selected="values?.sort === 'unitPrice'"
+        >㎡당 가격 낮은 순</option>
+      </select>
+    </label>
     <button
       class="action primary"
       type="submit"

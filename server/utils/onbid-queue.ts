@@ -62,7 +62,11 @@ export function createOnbidQueue(db: Db): OnbidQueue {
         if (!owned) return false
         if (rows.length) {
           const set = Object.fromEntries(Object.entries(getTableColumns(listings))
-            .filter(([key]) => key !== 'id').map(([key, column]) => [key, sql`excluded.${sql.identifier(column.name)}`]))
+            .filter(([key]) => !['id', 'area', 'areaCheckedAt', 'comparableArea'].includes(key)).map(([key, column]) => [key, sql`excluded.${sql.identifier(column.name)}`]))
+          const sameScope = sql`${listings.itemNumber} is not distinct from excluded."itemNumber" and ${listings.bundled} = excluded."bundled" and ${listings.originalAddress} is not distinct from excluded."originalAddress" and ${listings.land} = excluded.land`
+          set.area = sql`case when ${sameScope} then ${listings.area} end`
+          set.areaCheckedAt = sql`case when ${sameScope} then ${listings.areaCheckedAt} end`
+          set.comparableArea = sql`case when ${sameScope} then ${listings.comparableArea} else false end`
           await tx.insert(listings).values([...new Map(rows.map(row => [row.id, row])).values()])
             .onConflictDoUpdate({ target: listings.id, set })
         }

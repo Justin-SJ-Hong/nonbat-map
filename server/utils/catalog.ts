@@ -1,7 +1,7 @@
-import { and, asc, count, desc, eq, gt, lte, inArray } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gt, lte, inArray, sql } from 'drizzle-orm'
 import { listings, population, trades } from '../database/schema'
 import { examples, sampleTime } from '../data/examples'
-import { matchesStatus, type parseSearch } from '../../shared/farmland'
+import { matchesStatus, pricePerSquareMeter, type parseSearch } from '../../shared/farmland'
 import { isDecliningRegion } from '../../shared/region-designations'
 import { regionScope } from '../../shared/regions'
 import { createDatabase } from './db'
@@ -21,11 +21,12 @@ export async function searchCatalog(q: ReturnType<typeof parseSearch>) {
   const size = 12
   const offset = (q.page - 1) * size
   if (!db) {
+    const sortValue = q.sort === 'unitPrice' ? pricePerSquareMeter : (row: { price: number | null }) => row.price
     const matches = examples.filter(l => matchesStatus(l, q.status, Date.parse(sampleTime))
       && (!q.propertyType || (l.propertyType ?? '0010') === q.propertyType)
       && scope.includes(l.region) && (!q.land || l.land === q.land)
       && (q.budget === null || (l.price !== null && l.price <= q.budget)))
-      .sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity) || a.id.localeCompare(b.id))
+      .sort((a, b) => (sortValue(a) ?? Infinity) - (sortValue(b) ?? Infinity) || a.id.localeCompare(b.id))
     return { sample: true, asOf: sampleTime, rows: matches.slice(offset, offset + size), pages: Math.ceil(matches.length / size), total: matches.length }
   }
   const statusFilter = q.status === 'all'
@@ -38,7 +39,10 @@ export async function searchCatalog(q: ReturnType<typeof parseSearch>) {
     q.propertyType ? eq(listings.propertyType, q.propertyType) : undefined,
     q.region || q.declineOnly ? inArray(listings.region, scope) : undefined, q.land ? eq(listings.land, q.land) : undefined,
     q.budget === null ? undefined : lte(listings.price, q.budget))
-  const rows = await db.select().from(listings).where(filter).orderBy(asc(listings.price), asc(listings.id)).limit(size).offset(offset)
+  const order = q.sort === 'unitPrice'
+    ? sql`case when ${listings.comparableArea} and not ${listings.bundled} then round(${listings.price} / nullif(${listings.area}, 0)) end asc nulls last`
+    : asc(listings.price)
+  const rows = await db.select().from(listings).where(filter).orderBy(order, asc(listings.id)).limit(size).offset(offset)
   const [summary] = await db.select({ total: count() }).from(listings).where(filter)
   const total = summary?.total ?? 0
   return { sample: false, asOf: new Date().toISOString(), rows, total, pages: Math.ceil(total / size) }

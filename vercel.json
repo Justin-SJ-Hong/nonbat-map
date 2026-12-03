@@ -6,6 +6,10 @@
       "schedule": "*/15 * * * *"
     },
     {
+      "path": "/api/sync/onbid/areas",
+      "schedule": "0,30 * * * *"
+    },
+    {
       "path": "/api/sync/trades",
       "schedule": "15 * * * *"
     }
