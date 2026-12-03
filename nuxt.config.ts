@@ -29,6 +29,14 @@ export default defineNuxtConfig({
 
   compatibilityDate: '2026-06-30',
 
+  nitro: {
+    vercel: {
+      functions: {
+        regions: ['icn1']
+      }
+    }
+  },
+
   vite: {
     build: {
       cssTarget: ['safari12', 'chrome80']

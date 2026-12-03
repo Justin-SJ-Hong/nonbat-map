@@ -1,7 +1,7 @@
 import { eq, inArray } from 'drizzle-orm'
 import { geocodes, listings } from '../../database/schema'
 import { catalogDb } from '../../utils/catalog'
-import { geocodeParcel, parcelAddress } from '../../utils/geocode'
+import { GeocodeError, geocodeParcel, parcelAddress } from '../../utils/geocode'
 import { regionName, type MapLocation } from '../../../shared/farmland'
 
 export default defineEventHandler(async (event) => {
@@ -28,10 +28,20 @@ export default defineEventHandler(async (event) => {
       try {
         const point = await geocodeParcel(address, key)
         const entry = { address, latitude: point?.latitude ?? null, longitude: point?.longitude ?? null, checkedAt: now }
-        await db.insert(geocodes).values(entry).onConflictDoUpdate({ target: geocodes.address, set: entry })
         location = entry
-      } catch {
+        try {
+          await db.insert(geocodes).values(entry).onConflictDoUpdate({ target: geocodes.address, set: entry })
+        } catch {
+          // A cache write failure must not discard coordinates already resolved.
+          console.warn('[map/locations]', { code: 'CACHE_WRITE', listingId: row.id })
+        }
+      } catch (error) {
         unavailable = true
+        console.warn('[map/locations]', {
+          code: error instanceof GeocodeError ? error.code : 'LOOKUP_FAILURE',
+          listingId: row.id,
+          region: process.env.VERCEL_REGION ?? 'local'
+        })
       }
     }
     if (location?.latitude != null && location.longitude != null) {

@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { geocodeParcel, parcelAddress } from '../../server/utils/geocode'
+import { GeocodeError, geocodeParcel, parcelAddress } from '../../server/utils/geocode'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -9,6 +9,20 @@ it('accepts parcel addresses and rejects incomplete and bundled addresses', () =
   for (const address of ['경기도 파주시', '경기도 파주시 금촌동 1**', '경기도 파주시 금촌동 1 외 2필지', '경기도 파주시 금촌동 1, 2']) {
     expect(parcelAddress(address)).toBeNull()
   }
+})
+
+it('reports safe error codes without leaking provider messages or request keys', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ response: {
+    status: 'ERROR', error: { code: 'INVALID_KEY', text: 'secret-key-value' }
+  } })))
+  await expect(geocodeParcel('경기도 파주시 금촌동 1', 'secret-key-value'))
+    .rejects.toMatchObject({ code: 'INVALID_KEY', message: 'Geocoder failure: INVALID_KEY' })
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('https://provider/?key=secret-key-value')))
+  await expect(geocodeParcel('경기도 파주시 금촌동 1', 'secret-key-value'))
+    .rejects.toEqual(new GeocodeError('NETWORK'))
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new DOMException('timeout', 'TimeoutError')))
+  await expect(geocodeParcel('경기도 파주시 금촌동 1', 'fixture'))
+    .rejects.toMatchObject({ code: 'TIMEOUT' })
 })
 
 it('converts provider x/y into longitude/latitude and requests parcel coordinates', async () => {
