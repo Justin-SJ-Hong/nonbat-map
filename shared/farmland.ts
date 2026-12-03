@@ -1,4 +1,6 @@
-export const regions: Readonly<Record<string, string>> = { 43760: '충북 괴산군', 47730: '경북 의성군' }
+import { regions, provinces } from './regions'
+
+export { regions, provinces } from './regions'
 export const landTypes = ['전', '답', '과수원'] as const
 export type LandType = typeof landTypes[number]
 export interface Listing {
@@ -27,7 +29,7 @@ export function parseSearch(input: Record<string, unknown>) {
   const land = field('land')
   const budget = field('budget')
   const page = field('page') || '1'
-  if (region && !Object.hasOwn(regions, region)) throw new Error('검색할 수 있는 지역을 선택해 주세요.')
+  if (region && !Object.hasOwn(regions, region) && !Object.hasOwn(provinces, region)) throw new Error('검색할 수 있는 지역을 선택해 주세요.')
   if (land && !landTypes.includes(land as LandType)) throw new Error('지목을 확인해 주세요.')
   if (budget && !/^\d{1,9}$/.test(budget)) throw new Error('예산은 만 원 단위의 정수로 입력해 주세요.')
   if (!/^[1-9]\d{0,4}$/.test(page)) throw new Error('페이지 번호를 확인해 주세요.')

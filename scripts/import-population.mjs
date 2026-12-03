@@ -13,7 +13,8 @@ try {
   content = new TextDecoder('euc-kr').decode(bytes)
 }
 const records = parse(content, { columns: true, bom: true, skip_empty_lines: true, trim: true })
-const target = new Set(['43760', '47730'])
+const { districts } = JSON.parse(await readFile(new URL('../shared/data/regions.json', import.meta.url), 'utf8'))
+const target = new Set(Object.keys(districts))
 const groups = new Map()
 for (const r of records) {
   const code = r['법정동코드']
@@ -29,7 +30,7 @@ for (const r of records) {
   if (areas.has(code)) throw new Error('중복 법정동코드')
   areas.set(code, residents)
 }
-if (!groups.size) throw new Error('시범 지역의 인구 행이 없습니다.')
+if (!groups.size) throw new Error('전국 지역 코드와 일치하는 인구 행이 없습니다.')
 const client = postgres(url, { max: 1, prepare: false })
 try {
   await client.begin(async (sql) => {

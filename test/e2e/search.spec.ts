@@ -5,14 +5,15 @@ test('search and detail work without JavaScript', async ({ browser, baseURL }) =
   try {
     const page = await context.newPage()
     await page.goto(baseURL!)
-    await page.getByLabel('지역', { exact: true }).selectOption('43760')
+    await page.getByLabel('지역', { exact: true }).selectOption('43')
     await page.getByLabel('최대 예산').fill('1280')
     await page.getByRole('button', { name: '농지 검색' }).click()
     await expect(page.getByRole('heading', { name: '농지 1건' })).toBeVisible()
     await page.locator('.listings a').click()
-    await expect(page.getByRole('heading', { name: '충북 괴산군 청천면' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '충청북도 괴산군 청천면' })).toBeVisible()
     await page.getByRole('link', { name: '검색 결과' }).click()
     await expect(page.getByLabel('최대 예산')).toHaveValue('1280')
+    await expect(page.getByLabel('지역', { exact: true })).toHaveValue('43')
   } finally {
     await context.close()
   }

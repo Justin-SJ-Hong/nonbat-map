@@ -6,7 +6,7 @@ useHead({
 
 useSeoMeta({
   title: '논밭지도',
-  description: '인구감소지역의 농지 정보를 한곳에서 확인하세요.'
+  description: '전국의 농지 정보를 한곳에서 확인하세요.'
 })
 </script>
 

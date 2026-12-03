@@ -28,7 +28,7 @@ if (error.value) setResponseStatus(error.value.statusCode || 500)
   <section class="explorer">
     <header class="search-panel">
       <div class="section-title">
-        <h1>인구감소지역 농지 찾기</h1>
+        <h1>전국 농지 찾기</h1>
         <span
           v-if="data?.sample"
           class="badge"

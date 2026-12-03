@@ -32,3 +32,8 @@ export const syncRuns = pgTable('sync_runs', {
   status: text().notNull(),
   records: integer().notNull().default(0)
 })
+
+export const tradeSyncTargets = pgTable('trade_sync_targets', {
+  region: text().primaryKey(),
+  checkedAt: timestamp({ withTimezone: true, mode: 'string' })
+})

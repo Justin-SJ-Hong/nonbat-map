@@ -1,3 +1,4 @@
+import { resolveRegion, regions } from '../../shared/regions'
 import { landTypes } from '../../shared/farmland'
 import type { LandType, Listing } from '../../shared/farmland'
 
@@ -9,7 +10,7 @@ interface Envelope {
 export function normalizeOnbid(item: Item, checkedAt: string) {
   if (String(item.dspsMthodCd).padStart(4, '0') !== '0001') return null
   const address = String(item.cltrAdr || '').trim()
-  const region = /^(충청북도|충북) 괴산군 /.test(address) ? '43760' : /^(경상북도|경북) 의성군 /.test(address) ? '47730' : null
+  const region = resolveRegion(address)
   const land = String(item.cltrUsgSclsCtgrNm || '').trim() as LandType
   if (!region || !landTypes.includes(land)) return null
   const parts = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(String(item.cltrBidEndDt))
@@ -29,7 +30,7 @@ export function normalizeOnbid(item: Item, checkedAt: string) {
     pbctCdtnNo: String(item.pbctCdtnNo), pbctNo: String(item.pbctNo), cltrScrnGrpCd: '1', cltrPrptDivCd: String(Number(item.prptDivCd))
   })
   return {
-    id: 'onbid-' + ids.join('-'), noticeId: String(item.pbancMngNo || '') || null, region, land, town: address.split(/\s+/).slice(2).join(' '), price,
+    id: 'onbid-' + ids.join('-'), noticeId: String(item.pbancMngNo || '') || null, region, land, town: address.split(/\s+/).slice(region === '36110' ? 1 : regions[region]!.split(' ').length).join(' '), price,
     area: null, comparableArea: false, priceLabel: '최저입찰가', deadline, checkedAt,
     status: states[state] ?? 'unknown',
     source: '온비드 · ' + String(item.prptDivNm || '공매'),

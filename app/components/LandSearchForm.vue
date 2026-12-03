@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { regions, landTypes } from '~~/shared/farmland'
+import { landTypes } from '~~/shared/farmland'
+
+import { regionOptions } from '~~/shared/regions'
 
 defineProps<{ values?: Record<string, unknown> }>()
 </script>
@@ -15,13 +17,23 @@ defineProps<{ values?: Record<string, unknown> }>()
         name="region"
         aria-label="지역"
       >
-        <option value="">시범 지역 전체</option>
-        <option
-          v-for="(name, code) in regions"
-          :key="code"
-          :value="code"
-          :selected="code === values?.region"
-        >{{ name }}</option>
+        <option value="">전국</option>
+        <optgroup
+          v-for="province in regionOptions"
+          :key="province.code"
+          :label="province.name"
+        >
+          <option
+            :value="province.code"
+            :selected="province.code === values?.region"
+          >{{ province.name }} 전체</option>
+          <option
+            v-for="[code, name] in province.districts"
+            :key="code"
+            :value="code"
+            :selected="code === values?.region"
+          >{{ name }}</option>
+        </optgroup>
       </select>
     </label>
     <label>최대 예산 (만 원)
