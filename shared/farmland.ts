@@ -25,7 +25,11 @@ export function parseSearch(input: Record<string, unknown>) {
     if (typeof value !== 'string') throw new Error('검색 조건을 한 번씩 입력해 주세요.')
     return value
   }
-  const region = field('region')
+  const district = field('region')
+  const province = field('province')
+  if (province && !Object.hasOwn(provinces, province)) throw new Error('시도를 확인해 주세요.')
+  if (province && district && !district.startsWith(province)) throw new Error('선택한 시도에 속한 시군구를 선택해 주세요.')
+  const region = district || province
   const land = field('land')
   const budget = field('budget')
   const page = field('page') || '1'

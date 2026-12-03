@@ -39,3 +39,12 @@ describe('전국 지역', () => {
     }, '2026-12-03')).toMatchObject({ region: '41111', town: '정자동 1', status: 'open' })
   })
 })
+
+it('combines separate province and district fields and preserves legacy URLs', () => {
+  expect(parseSearch({ province: '43', region: '' }).region).toBe('43')
+  expect(parseSearch({ province: '43', region: '43760' }).region).toBe('43760')
+  expect(parseSearch({ region: '43760' }).region).toBe('43760')
+  expect(parseSearch({ region: '43' }).region).toBe('43')
+  expect(() => parseSearch({ province: '41', region: '43760' })).toThrow()
+  expect(() => parseSearch({ province: ['41', '43'] })).toThrow()
+})

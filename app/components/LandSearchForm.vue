@@ -1,9 +1,20 @@
 <script setup lang="ts">
 import { landTypes } from '~~/shared/farmland'
+import { provinces, regionOptions } from '~~/shared/regions'
 
-import { regionOptions } from '~~/shared/regions'
-
-defineProps<{ values?: Record<string, unknown> }>()
+const props = defineProps<{ values?: Record<string, unknown> }>()
+const initialRegion = typeof props.values?.region === 'string' ? props.values.region : ''
+const initialProvince = typeof props.values?.province === 'string' ? props.values.province : initialRegion.slice(0, 2)
+const province = ref(Object.hasOwn(provinces, initialProvince) ? initialProvince : '')
+const district = ref(initialRegion.length === 5 ? initialRegion : '')
+const hydrated = ref(false)
+// Keep all districts available for standard GET forms without JavaScript.
+const districtGroups = computed(() => hydrated.value
+  ? regionOptions.filter(option => option.code === province.value)
+  : regionOptions)
+onMounted(() => {
+  hydrated.value = true
+})
 </script>
 
 <template>
@@ -12,27 +23,39 @@ defineProps<{ values?: Record<string, unknown> }>()
     method="get"
     class="land-form"
   >
-    <label>지역
+    <label>시도
       <select
-        name="region"
-        aria-label="지역"
+        v-model="province"
+        name="province"
+        aria-label="시도"
+        @change="district = ''"
       >
         <option value="">전국</option>
+        <option
+          v-for="option in regionOptions"
+          :key="option.code"
+          :value="option.code"
+        >{{ option.name }}</option>
+      </select>
+    </label>
+    <label>시군구
+      <select
+        v-model="district"
+        name="region"
+        aria-label="시군구"
+        :disabled="hydrated && !province"
+      >
+        <option value="">{{ province ? '시군구 전체' : '시도를 선택하세요' }}</option>
         <optgroup
-          v-for="province in regionOptions"
-          :key="province.code"
-          :label="province.name"
+          v-for="option in districtGroups"
+          :key="option.code"
+          :label="option.name"
         >
           <option
-            :value="province.code"
-            :selected="province.code === values?.region"
-          >{{ province.name }} 전체</option>
-          <option
-            v-for="[code, name] in province.districts"
+            v-for="[code, name] in option.districts"
             :key="code"
             :value="code"
-            :selected="code === values?.region"
-          >{{ name }}</option>
+          >{{ name === option.name ? name : name.slice(option.name.length).trim() }}</option>
         </optgroup>
       </select>
     </label>

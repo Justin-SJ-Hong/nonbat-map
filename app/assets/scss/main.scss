@@ -99,7 +99,11 @@ button, .action { cursor: pointer; }
 .detail-panel h2, .detail-panel .section-title { margin-top: 1.5rem; }
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: .6rem 1.25rem; padding: 1rem; background: var(--tint); }
 .facts dd { margin: 0; }
-@media(min-width: 768px) { .land-form { grid-template-columns: 1.3fr 1fr .7fr auto; } }
+.land-form > button { grid-column: 1 / -1; }
+@media(min-width: 1024px) {
+  .land-form { grid-template-columns: 1.2fr 1.2fr 1fr .7fr auto; }
+  .land-form > button { grid-column: auto; }
+}
 @media(min-width: 1200px) {
   .results { display: grid; grid-template-columns: 24rem 1fr; }
   .results .plot-map, .results .result-list { display: block; }
