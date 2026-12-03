@@ -1,4 +1,4 @@
-import { bigint, boolean, doublePrecision, integer, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core'
+import { bigint, boolean, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core'
 import type { LandType, Listing } from '../../shared/farmland'
 
 export const listings = pgTable('listings', {
@@ -31,8 +31,26 @@ export const syncRuns = pgTable('sync_runs', {
   started: timestamp({ withTimezone: true, mode: 'string' }).notNull(),
   finished: timestamp({ withTimezone: true, mode: 'string' }),
   status: text().notNull(),
-  records: integer().notNull().default(0)
+  records: integer().notNull().default(0),
+  progress: jsonb().$type<{ pages: number, failed: number, pending: number }>(),
+  errorCode: text()
 })
+
+export const onbidSyncJobs = pgTable('onbid_sync_jobs', {
+  id: text().primaryKey(),
+  kind: text().$type<'discovery' | 'notice'>().notNull(),
+  noticeId: text('notice_id'),
+  params: jsonb().$type<Record<string, string>>().notNull().default({}),
+  nextPage: integer('next_page').notNull().default(1),
+  total: integer(),
+  availableAt: timestamp('available_at', { withTimezone: true, mode: 'string' }).notNull(),
+  leaseToken: text('lease_token'),
+  leaseUntil: timestamp('lease_until', { withTimezone: true, mode: 'string' }),
+  failures: integer().notNull().default(0),
+  lastError: text('last_error'),
+  lastSuccessAt: timestamp('last_success_at', { withTimezone: true, mode: 'string' }),
+  updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).notNull()
+}, t => [index('onbid_sync_jobs_due_idx').on(t.availableAt)])
 
 export const tradeSyncTargets = pgTable('trade_sync_targets', {
   region: text().primaryKey(),

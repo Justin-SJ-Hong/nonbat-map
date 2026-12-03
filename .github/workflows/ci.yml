@@ -6,6 +6,24 @@ jobs:
   ci:
     runs-on: ${{ matrix.os }}
 
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: nonbat_queue_test_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/nonbat_queue_test_ci
+
     strategy:
       matrix:
         os: [ubuntu-latest]
@@ -33,7 +51,7 @@ jobs:
       - name: Typecheck
         run: pnpm run typecheck
 
-      - name: Unit and Nuxt tests
+      - name: Unit, Nuxt and PostgreSQL tests
         run: pnpm test --run
 
       - name: Install test browser

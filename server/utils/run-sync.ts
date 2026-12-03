@@ -7,7 +7,7 @@ import type { H3Event } from 'h3'
 type Db = NonNullable<ReturnType<typeof catalogDb>>
 type Transaction = Parameters<Parameters<Db['transaction']>[0]>[0]
 
-export async function runSync(event: H3Event, source: 'trades' | 'onbid', work: (tx: Transaction, key: string, started: string) => Promise<number>) {
+export function syncContext(event: H3Event) {
   setHeader(event, 'Cache-Control', 'no-store')
   const secret = process.env.CRON_SECRET
   const expected = Buffer.from('Bearer ' + secret)
@@ -17,6 +17,11 @@ export async function runSync(event: H3Event, source: 'trades' | 'onbid', work: 
   const db = catalogDb()
   const key = process.env.DATA_GO_KR_SERVICE_KEY
   if (!db || !key) throw createError({ statusCode: 503, statusMessage: 'Missing sync configuration' })
+  return { db, key }
+}
+
+export async function runSync(event: H3Event, source: 'trades' | 'onbid', work: (tx: Transaction, key: string, started: string) => Promise<number>) {
+  const { db, key } = syncContext(event)
   const started = new Date().toISOString()
   const id = source + '-' + randomUUID()
   await db.insert(syncRuns).values({ id, started, status: 'running' })

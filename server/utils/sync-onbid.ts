@@ -1,42 +1,56 @@
-import { isNull, lt, notInArray, or } from 'drizzle-orm'
-import { listings } from '../database/schema'
-import { finalStatuses } from '../../shared/farmland'
-import { fetchOnbidPages, normalizeOnbid } from './onbid'
-import type { catalogDb } from './catalog'
+import { fetchOnbidPage, normalizeOnbid, OnbidError } from './onbid'
+import type { OnbidQueue } from './onbid-queue'
 
-type Db = NonNullable<ReturnType<typeof catalogDb>>
-type Transaction = Parameters<Parameters<Db['transaction']>[0]>[0]
+export const onbidBatchLimits = { maxPages: 20, maxDurationMs: 45000, requestReserveMs: 15000 } as const
 
-export async function syncOnbid(tx: Transaction, key: string, started: string) {
-  const previousDay = new Date(Date.parse(started) - 24 * 3600000).toISOString()
-  const tracked = await tx.select({ noticeId: listings.noticeId }).from(listings).where(or(
-    notInArray(listings.status, [...finalStatuses]),
-    lt(listings.checkedAt, previousDay)
-  ))
-  // Pre-migration listings lack a notice reference. Rediscover recent notices
-  // to attach it without changing the existing outcome when a record is absent.
-  const legacy = await tx.select({ id: listings.id }).from(listings).where(isNull(listings.noticeId)).limit(1)
-  const date = (days: number) => new Date(Date.parse(started) + (days * 24 + 9) * 3600000).toISOString().slice(0, 10).replaceAll('-', '')
-  const notices = await fetchOnbidPages('OnbidPbancListSrvc2/getPbancList2', {
-    cltrTypeCd: '0001', prptDivCd: '0010', dspsMthodCd: '0001',
-    opbdDtStart: date(legacy.length ? -30 : 0), opbdDtEnd: date(14)
-  }, key)
-  const ids = new Set(notices.map(n => String(n.pbancMngNo || '')))
-  for (const row of tracked) {
-    if (row.noticeId) ids.add(row.noticeId)
-  }
-
+export async function syncOnbid(queue: OnbidQueue, key: string, options: {
+  maxPages?: number
+  maxDurationMs?: number
+  now?: () => number
+} = {}) {
+  const clock = options.now ?? Date.now
+  const started = clock()
+  const maxPages = Math.min(onbidBatchLimits.maxPages, Math.max(0, options.maxPages ?? onbidBatchLimits.maxPages))
+  const duration = Math.min(onbidBatchLimits.maxDurationMs, options.maxDurationMs ?? onbidBatchLimits.maxDurationMs)
+  const iso = () => new Date(clock()).toISOString()
+  await queue.prepare(iso())
   let records = 0
-  for (const notice of ids) {
-    if (!notice) throw new Error('Missing notice id')
-    const items = await fetchOnbidPages('OnbidPbancCltrDtlSrvc2/getPbancCltrInf2', { pbancMngNo: notice }, key)
-    for (const item of items) {
-      const row = normalizeOnbid({ ...item, pbancMngNo: notice }, started)
-      if (row) {
-        await tx.insert(listings).values(row).onConflictDoUpdate({ target: listings.id, set: row })
-        records++
+  let pages = 0
+  let failed = 0
+  for (let attempt = 0; attempt < maxPages && clock() - started + onbidBatchLimits.requestReserveMs < duration; attempt++) {
+    const job = await queue.claim(iso())
+    if (!job) break
+    try {
+      let params = job.params
+      if (job.kind === 'discovery' && !params.opbdDtStart) {
+        const date = (days: number) => new Date(clock() + (days * 24 + 9) * 3600000).toISOString().slice(0, 10).replaceAll('-', '')
+        params = {
+          cltrTypeCd: '0001', prptDivCd: job.params.prptDivCd!, dspsMthodCd: '0001',
+          opbdDtStart: date(await queue.legacy() ? -30 : 0), opbdDtEnd: date(14)
+        }
       }
+      if (job.kind === 'notice') params = { pbancMngNo: job.noticeId! }
+      const page = await fetchOnbidPage(job.kind === 'discovery'
+        ? 'OnbidPbancListSrvc2/getPbancList2'
+        : 'OnbidPbancCltrDtlSrvc2/getPbancCltrInf2', params, key, job.nextPage)
+      if (job.total !== null && page.total !== job.total) throw new OnbidError('SNAPSHOT_CHANGED')
+      const now = iso()
+      const notices = job.kind === 'discovery' ? [...new Set(page.items.map(item => String(item.pbancMngNo || '')))] : []
+      if (notices.some(id => !/^\d{6}-\d+-\d+$/.test(id))) throw new OnbidError('INVALID_NOTICE_ID')
+      const rows = job.kind === 'notice'
+        ? page.items.map(item => normalizeOnbid({ ...item, pbancMngNo: job.noticeId! }, now))
+            .filter(row => row !== null)
+        : []
+      if (await queue.commit(job, page, params, rows, notices, iso())) {
+        records += rows.length
+        pages++
+      }
+    } catch (error) {
+      const code = error instanceof OnbidError ? error.code : 'PROCESSING_ERROR'
+      await queue.fail(job, code, iso())
+      console.warn('[sync/onbid]', { jobId: job.id, page: job.nextPage, code })
+      failed++
     }
   }
-  return records
+  return { records, pages, failed, pending: await queue.pending(iso()) }
 }

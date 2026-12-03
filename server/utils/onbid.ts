@@ -2,10 +2,17 @@ import { resolveRegion, regions } from '../../shared/regions'
 import { landTypes } from '../../shared/farmland'
 import type { LandType, Listing } from '../../shared/farmland'
 
-type Item = Record<string, string | number>
+export type OnbidItem = Record<string, string | number>
+type Item = OnbidItem
 interface Envelope {
   header?: { resultCode?: string | number }
   body?: { totalCount?: number | string, items?: { item?: Item | Item[] } | null }
+}
+export class OnbidError extends Error {
+  constructor(public readonly code: string) {
+    super('Onbid failure: ' + code)
+    this.name = 'OnbidError'
+  }
 }
 export function normalizeOnbid(item: Item, checkedAt: string) {
   if (String(item.dspsMthodCd).padStart(4, '0') !== '0001') return null
@@ -15,7 +22,7 @@ export function normalizeOnbid(item: Item, checkedAt: string) {
   if (!region || !landTypes.includes(land)) return null
   const parts = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(String(item.cltrBidEndDt))
   const ids = [item.onbidPbancNo, item.onbidCltrno, item.pbctCdtnNo, item.pbctNo]
-  if (!parts || !ids.every(id => /^\d+$/.test(String(id)))) throw new Error('Invalid Onbid listing')
+  if (!parts || !ids.every(id => /^\d+$/.test(String(id)))) throw new OnbidError('INVALID_LISTING')
   const deadline = new Date(parts[1] + '-' + parts[2] + '-' + parts[3] + 'T' + parts[4] + ':' + parts[5] + ':00+09:00').toISOString()
   const state = String(item.pbctStatCd).padStart(4, '0')
   const states: Record<string, Listing['status']> = {
@@ -37,24 +44,31 @@ export function normalizeOnbid(item: Item, checkedAt: string) {
     url: 'https://www.onbid.co.kr/op/cltrpbancinf/pbanc/pbancdtlinf/PbancDtlInqController/mvmnPbancDtl.do?' + params
   }
 }
-export async function fetchOnbidPages(path: string, params: Record<string, string>, key: string) {
-  const rows: Item[] = []
-  for (let page = 1; page <= 50; page++) {
-    const url = new URL('https://apis.data.go.kr/B010003/' + path)
-    url.search = new URLSearchParams({ ...params, serviceKey: key, resultType: 'json', pageNo: String(page), numOfRows: '100' }).toString()
-    const res = await fetch(url, { signal: AbortSignal.timeout(12000) })
-    if (!res.ok) throw new Error('Onbid HTTP error')
-    const json = await res.json() as Envelope & { response?: Envelope }
-    const payload = json.response ?? json
-    const code = String(payload.header?.resultCode)
-    if (!['0', '00', '000', '0000'].includes(code)) throw new Error('Onbid service error')
-    const total = Number(payload.body?.totalCount)
-    if (!Number.isSafeInteger(total) || total < 0) throw new Error('Invalid Onbid count')
-    const items = payload.body?.items?.item
-    const batch = items ? Array.isArray(items) ? items : [items] : []
-    rows.push(...batch)
-    if (rows.length === total) return rows
-    if (!batch.length || rows.length > total) throw new Error('Incomplete Onbid page')
+export async function fetchOnbidPage(path: string, params: Record<string, string>, key: string, page: number) {
+  if (!Number.isSafeInteger(page) || page < 1) throw new OnbidError('INVALID_PAGE')
+  const url = new URL('https://apis.data.go.kr/B010003/' + path)
+  url.search = new URLSearchParams({ ...params, serviceKey: key, resultType: 'json', pageNo: String(page), numOfRows: '100' }).toString()
+  let res: Response
+  try {
+    res = await fetch(url, { signal: AbortSignal.timeout(12000) })
+  } catch {
+    throw new OnbidError('NETWORK_ERROR')
   }
-  throw new Error('Onbid page limit')
+  if (!res.ok) throw new OnbidError('HTTP_ERROR')
+  let json: Envelope & { response?: Envelope }
+  try {
+    json = await res.json()
+  } catch {
+    throw new OnbidError('INVALID_RESPONSE')
+  }
+  const payload = json?.response ?? json
+  if (!['0', '00', '000', '0000'].includes(String(payload?.header?.resultCode))) throw new OnbidError('SERVICE_ERROR')
+  const total = Number(payload.body?.totalCount)
+  if (!Number.isSafeInteger(total) || total < 0) throw new OnbidError('INVALID_COUNT')
+  const item = payload.body?.items?.item
+  const items = item ? Array.isArray(item) ? item : [item] : []
+  const expected = Math.min(100, Math.max(0, total - (page - 1) * 100))
+  if (page > 1 && expected === 0) throw new OnbidError('PAGE_OUT_OF_RANGE')
+  if (items.length !== expected) throw new OnbidError('INCOMPLETE_PAGE')
+  return { items, total, hasMore: page * 100 < total }
 }
