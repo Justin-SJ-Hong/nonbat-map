@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { landTypes, statusOptions } from '~~/shared/farmland'
+import { landTypes, propertyTypes, statusOptions } from '~~/shared/farmland'
 import { provinces, regionOptions } from '~~/shared/regions'
 
 const props = defineProps<{ values?: Record<string, unknown> }>()
@@ -81,6 +81,17 @@ onMounted(() => {
           :key="type"
           :selected="type === values?.land"
         >{{ type }}</option>
+      </select>
+    </label>
+    <label>재산 유형
+      <select name="propertyType">
+        <option value="">전체</option>
+        <option
+          v-for="(name, code) in propertyTypes"
+          :key="code"
+          :value="code"
+          :selected="code === values?.propertyType"
+        >{{ name }}</option>
       </select>
     </label>
     <label>입찰 상태

@@ -1,6 +1,6 @@
 import { resolveRegion, regions } from '../../shared/regions'
-import { landTypes } from '../../shared/farmland'
-import type { LandType, Listing } from '../../shared/farmland'
+import { landTypes, propertyTypes } from '../../shared/farmland'
+import type { LandType, Listing, PropertyType } from '../../shared/farmland'
 
 export type OnbidItem = Record<string, string | number>
 type Item = OnbidItem
@@ -16,6 +16,8 @@ export class OnbidError extends Error {
 }
 export function normalizeOnbid(item: Item, checkedAt: string) {
   if (String(item.dspsMthodCd).padStart(4, '0') !== '0001') return null
+  const propertyType = String(item.prptDivCd).padStart(4, '0') as PropertyType
+  if (!Object.hasOwn(propertyTypes, propertyType)) return null
   const address = String(item.cltrAdr || '').trim()
   const region = resolveRegion(address)
   const land = String(item.cltrUsgSclsCtgrNm || '').trim() as LandType
@@ -38,9 +40,10 @@ export function normalizeOnbid(item: Item, checkedAt: string) {
   })
   return {
     id: 'onbid-' + ids.join('-'), noticeId: String(item.pbancMngNo || '') || null, originalAddress: address, region, land, town: address.split(/\s+/).slice(region === '36110' ? 1 : regions[region]!.split(' ').length).join(' '), price,
+    propertyType, bundled: item.batcBidYn === 'Y', itemNumber: String(item.cltrMngNo || '') || null,
     area: null, comparableArea: false, priceLabel: '최저입찰가', deadline, checkedAt,
     status: states[state] ?? 'unknown',
-    source: '온비드 · ' + String(item.prptDivNm || '공매'),
+    source: '온비드 · ' + propertyTypes[propertyType],
     url: 'https://www.onbid.co.kr/op/cltrpbancinf/pbanc/pbancdtlinf/PbancDtlInqController/mvmnPbancDtl.do?' + params
   }
 }

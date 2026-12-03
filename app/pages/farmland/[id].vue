@@ -54,6 +54,9 @@ onBeforeUnmount(() => {
         <dt>㎡당 가격</dt><dd>{{ won(Math.round(row.price / row.area)) }}</dd>
       </template>
       <dt>입찰 마감</dt><dd>{{ koreanDate(row.deadline) }} {{ new Date(row.deadline).toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false }) }}</dd>
+      <template v-if="row.bundled">
+        <dt>매각 범위</dt><dd>일괄입찰 · 포함 물건은 공고 원문에서 확인</dd>
+      </template>
       <dt>공고 출처</dt><dd>{{ row.source }}</dd>
       <dt>최근 확인</dt><dd>{{ koreanDate(row.checkedAt) }} {{ new Date(row.checkedAt).toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hour12: false }) }}</dd>
     </dl>

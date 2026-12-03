@@ -26,7 +26,7 @@ export async function syncOnbid(queue: OnbidQueue, key: string, options: {
         const date = (days: number) => new Date(clock() + (days * 24 + 9) * 3600000).toISOString().slice(0, 10).replaceAll('-', '')
         params = {
           cltrTypeCd: '0001', prptDivCd: job.params.prptDivCd!, dspsMthodCd: '0001',
-          opbdDtStart: date(await queue.legacy() ? -30 : 0), opbdDtEnd: date(14)
+          opbdDtStart: date(job.params.prptDivCd === '0010' && await queue.legacy() ? -30 : 0), opbdDtEnd: date(14)
         }
       }
       if (job.kind === 'notice') params = { pbancMngNo: job.noticeId! }

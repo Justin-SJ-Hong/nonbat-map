@@ -46,7 +46,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('PostgreSQL Onbid queue', () => 
     const q = createOnbidQueue(connection.db)
     await q.prepare(iso())
     await q.prepare(iso())
-    expect(await connection.db.select().from(onbidSyncJobs)).toHaveLength(2)
+    expect(await connection.db.select().from(onbidSyncJobs)).toHaveLength(3)
     expect(await saved()).toMatchObject({ nextPage: 1, noticeId })
   })
 
@@ -130,6 +130,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('PostgreSQL Onbid queue', () => 
   it('resumes a 101-row notice after an actual fetch failure without repeating page one', async () => {
     await addJob()
     await addJob({ id: 'discovery:0010', kind: 'discovery', noticeId: null, params: { prptDivCd: '0010' }, availableAt: iso(86400000) })
+    await addJob({ id: 'discovery:0007', kind: 'discovery', noticeId: null, params: { prptDivCd: '0007' }, availableAt: iso(86400000) })
     const items = Array.from({ length: 101 }, (_, i) => ({ ...fixture, onbidCltrno: String(i + 1) }))
     const fetcher = vi.fn().mockImplementation(async (url: URL) => {
       const page = Number(url.searchParams.get('pageNo'))

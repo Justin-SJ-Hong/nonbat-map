@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { won, regionName, koreanDate } from '~~/shared/farmland'
+import { won, propertyTypes, regionName, koreanDate } from '~~/shared/farmland'
 
 const route = useRoute()
 const { data, error } = await useFetch('/api/listings', { query: computed(() => route.query) })
@@ -65,7 +65,7 @@ if (error.value) setResponseStatus(error.value.statusCode || 500)
             </button>
           </ClientOnly>
         </div>
-        <small>국유재산 농지 매각 · 가격 낮은 순</small>
+        <small>온비드 농지 공매 · 최저입찰가 낮은 순</small>
         <p
           v-if="!data.rows.length"
           class="notice"
@@ -84,6 +84,7 @@ if (error.value) setResponseStatus(error.value.statusCode || 500)
               @mouseenter="selectedId = l.id"
             >
               <strong>{{ regionName(l.region) }} {{ l.town }} · {{ l.land }}</strong>
+              <small>{{ propertyTypes[l.propertyType ?? '0010'] }}{{ l.bundled ? ' · 일괄입찰' : '' }}</small>
               <BidStatus
                 :listing="l"
                 :as-of="data.asOf"

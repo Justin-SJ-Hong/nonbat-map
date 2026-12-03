@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { and, count, eq, getTableColumns, isNull, notInArray, or, sql } from 'drizzle-orm'
 import { listings, onbidSyncJobs } from '../database/schema'
-import { finalStatuses } from '../../shared/farmland'
+import { finalStatuses, propertyTypes } from '../../shared/farmland'
 import type { catalogDb } from './catalog'
 import type { normalizeOnbid, fetchOnbidPage } from './onbid'
 
@@ -27,9 +27,9 @@ export function createOnbidQueue(db: Db): OnbidQueue {
   )
   return {
     async prepare(now) {
-      await db.insert(onbidSyncJobs).values({
-        id: 'discovery:0010', kind: 'discovery', params: { prptDivCd: '0010' }, availableAt: now, updatedAt: now
-      }).onConflictDoNothing()
+      await db.insert(onbidSyncJobs).values(Object.keys(propertyTypes).map(prptDivCd => ({
+        id: 'discovery:' + prptDivCd, kind: 'discovery' as const, params: { prptDivCd }, availableAt: now, updatedAt: now
+      }))).onConflictDoNothing()
       // Recover tracked notices outside the discovery window, including legacy rows.
       await db.execute(sql`
         insert into onbid_sync_jobs (id, kind, notice_id, available_at, updated_at)

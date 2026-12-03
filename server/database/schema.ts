@@ -1,9 +1,12 @@
 import { bigint, boolean, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core'
-import type { LandType, Listing } from '../../shared/farmland'
+import type { LandType, Listing, PropertyType } from '../../shared/farmland'
 
 export const listings = pgTable('listings', {
   id: text().primaryKey(),
   noticeId: text(),
+  propertyType: text().$type<PropertyType>().notNull().default('0010'),
+  bundled: boolean().notNull().default(false),
+  itemNumber: text(),
   originalAddress: text(),
   region: text().notNull(),
   town: text().notNull(),

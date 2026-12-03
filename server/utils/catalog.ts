@@ -20,6 +20,7 @@ export async function searchCatalog(q: ReturnType<typeof parseSearch>) {
   const offset = (q.page - 1) * size
   if (!db) {
     const matches = examples.filter(l => matchesStatus(l, q.status, Date.parse(sampleTime))
+      && (!q.propertyType || (l.propertyType ?? '0010') === q.propertyType)
       && scope.includes(l.region) && (!q.land || l.land === q.land)
       && (q.budget === null || (l.price !== null && l.price <= q.budget)))
       .sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity) || a.id.localeCompare(b.id))
@@ -32,6 +33,7 @@ export async function searchCatalog(q: ReturnType<typeof parseSearch>) {
         gt(listings.deadline, new Date().toISOString())
       )
   const filter = and(statusFilter,
+    q.propertyType ? eq(listings.propertyType, q.propertyType) : undefined,
     q.region ? inArray(listings.region, scope) : undefined, q.land ? eq(listings.land, q.land) : undefined,
     q.budget === null ? undefined : lte(listings.price, q.budget))
   const rows = await db.select().from(listings).where(filter).orderBy(asc(listings.price), asc(listings.id)).limit(size).offset(offset)
