@@ -1,7 +1,7 @@
 import { and, asc, count, desc, eq, gt, lte, inArray } from 'drizzle-orm'
 import { listings, population, trades } from '../database/schema'
 import { examples, sampleTime } from '../data/examples'
-import type { parseSearch } from '../../shared/farmland'
+import { matchesStatus, type parseSearch } from '../../shared/farmland'
 import { regionScope } from '../../shared/regions'
 import { createDatabase } from './db'
 
@@ -19,13 +19,19 @@ export async function searchCatalog(q: ReturnType<typeof parseSearch>) {
   const size = 12
   const offset = (q.page - 1) * size
   if (!db) {
-    const matches = examples.filter(l => l.status === 'open' && l.deadline > sampleTime
+    const matches = examples.filter(l => matchesStatus(l, q.status, Date.parse(sampleTime))
       && scope.includes(l.region) && (!q.land || l.land === q.land)
       && (q.budget === null || (l.price !== null && l.price <= q.budget)))
       .sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity) || a.id.localeCompare(b.id))
     return { sample: true, asOf: sampleTime, rows: matches.slice(offset, offset + size), pages: Math.ceil(matches.length / size), total: matches.length }
   }
-  const filter = and(eq(listings.status, 'open'), gt(listings.deadline, new Date().toISOString()),
+  const statusFilter = q.status === 'all'
+    ? undefined
+    : and(
+        q.status === 'active' ? inArray(listings.status, ['open', 'scheduled']) : eq(listings.status, q.status),
+        gt(listings.deadline, new Date().toISOString())
+      )
+  const filter = and(statusFilter,
     q.region ? inArray(listings.region, scope) : undefined, q.land ? eq(listings.land, q.land) : undefined,
     q.budget === null ? undefined : lte(listings.price, q.budget))
   const rows = await db.select().from(listings).where(filter).orderBy(asc(listings.price), asc(listings.id)).limit(size).offset(offset)

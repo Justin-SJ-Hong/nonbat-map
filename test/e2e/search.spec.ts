@@ -48,3 +48,15 @@ test('province selection filters districts, resets a previous district and persi
   await page.getByRole('button', { name: '농지 검색' }).click()
   await expect(page.getByRole('heading', { name: '농지 5건' })).toBeVisible()
 })
+
+test('all statuses include historical listings and the filter survives a detail visit', async ({ page, goto }) => {
+  await goto('/search', { waitUntil: 'hydration' })
+  await page.getByLabel('입찰 상태', { exact: true }).selectOption('all')
+  await page.getByRole('button', { name: '농지 검색' }).click()
+  await expect(page.getByRole('heading', { name: '농지 6건' })).toBeVisible()
+  await page.locator('.listings a').filter({ hasText: '문광면' }).click()
+  await expect(page.locator('.detail-panel .bid-status')).toContainText('입찰 마감')
+  await page.getByRole('link', { name: '검색 결과' }).click()
+  await expect(page.getByLabel('입찰 상태', { exact: true })).toHaveValue('all')
+  await expect(page.getByRole('heading', { name: '농지 6건' })).toBeVisible()
+})

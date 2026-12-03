@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseSearch, won, bidStatus } from '../../shared/farmland'
+import { parseSearch, won, bidStatus, matchesStatus } from '../../shared/farmland'
 import { normalizeOnbid } from '../../server/utils/onbid'
 
 describe('농지 검색', () => {
@@ -39,5 +39,24 @@ describe('입찰 마감과 결과 확정', () => {
     expect(bidStatus({ ...listing, status: 'opening' }, deadline)).toEqual({ bidding: '입찰 마감', result: '개찰 중' })
     expect(bidStatus({ ...listing, status: 'awarded' }, deadline)).toEqual({ bidding: '입찰 마감', result: '낙찰 확정' })
     expect(bidStatus({ ...listing, status: 'unsold' }, deadline)).toEqual({ bidding: '입찰 마감', result: '유찰 확정' })
+  })
+})
+
+describe('진행·예정 및 전체 검색', () => {
+  const now = Date.parse('2026-12-03T00:00:00Z')
+  const deadline = '2026-12-20T08:00:00Z'
+  it('includes upcoming bids in the default search while hiding expired and cancelled bids', () => {
+    expect(parseSearch({}).status).toBe('active')
+    expect(matchesStatus({ status: 'scheduled', deadline }, 'active', now)).toBe(true)
+    expect(matchesStatus({ status: 'open', deadline }, 'active', now)).toBe(true)
+    expect(matchesStatus({ status: 'cancelled', deadline }, 'active', now)).toBe(false)
+    expect(matchesStatus({ status: 'open', deadline }, 'active', Date.parse(deadline))).toBe(false)
+    expect(matchesStatus({ status: 'scheduled', deadline }, 'open', now)).toBe(false)
+  })
+  it('includes historical outcomes only in the all filter and validates input', () => {
+    expect(matchesStatus({ status: 'unsold', deadline: '2026-11-01' }, 'all', now)).toBe(true)
+    expect(matchesStatus({ status: 'awarded', deadline: '2026-11-01' }, 'all', now)).toBe(true)
+    expect(() => parseSearch({ status: 'toString' })).toThrow()
+    expect(() => parseSearch({ status: ['all', 'open'] })).toThrow()
   })
 })

@@ -101,7 +101,7 @@ button, .action { cursor: pointer; }
 .facts dd { margin: 0; }
 .land-form > button { grid-column: 1 / -1; }
 @media(min-width: 1024px) {
-  .land-form { grid-template-columns: 1.2fr 1.2fr 1fr .7fr auto; }
+  .land-form { grid-template-columns: 1.2fr 1.2fr 1fr .7fr 1fr auto; }
   .land-form > button { grid-column: auto; }
 }
 @media(min-width: 1200px) {

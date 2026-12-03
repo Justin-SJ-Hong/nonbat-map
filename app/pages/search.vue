@@ -65,12 +65,12 @@ if (error.value) setResponseStatus(error.value.statusCode || 500)
             </button>
           </ClientOnly>
         </div>
-        <small>가격 낮은 순</small>
+        <small>국유재산 농지 매각 · 가격 낮은 순</small>
         <p
           v-if="!data.rows.length"
           class="notice"
         >
-          검색 조건에 맞는 농지가 없습니다. <NuxtLink to="/search">전체 보기</NuxtLink>
+          검색 조건에 맞는 농지가 없습니다. <NuxtLink to="/search?status=all">전체 보기</NuxtLink>
         </p>
         <ol class="listings">
           <li

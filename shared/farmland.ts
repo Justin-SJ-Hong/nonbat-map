@@ -19,6 +19,20 @@ export interface Listing {
   source: string
   url: string | null
 }
+export const statusOptions = {
+  active: '진행 중·입찰 예정',
+  open: '입찰 진행 중',
+  scheduled: '입찰 예정',
+  all: '전체 (마감·결과 포함)'
+} as const
+export type SearchStatus = keyof typeof statusOptions
+
+export function matchesStatus(listing: Pick<Listing, 'status' | 'deadline'>, filter: SearchStatus, now: number) {
+  if (filter === 'all') return true
+  const matched = filter === 'active' ? ['open', 'scheduled'].includes(listing.status) : listing.status === filter
+  return matched && Date.parse(listing.deadline) > now
+}
+
 export function parseSearch(input: Record<string, unknown>) {
   function field(name: string) {
     const value = input[name] ?? ''
@@ -30,6 +44,8 @@ export function parseSearch(input: Record<string, unknown>) {
   if (province && !Object.hasOwn(provinces, province)) throw new Error('시도를 확인해 주세요.')
   if (province && district && !district.startsWith(province)) throw new Error('선택한 시도에 속한 시군구를 선택해 주세요.')
   const region = district || province
+  const status = field('status') || 'active'
+  if (!Object.hasOwn(statusOptions, status)) throw new Error('입찰 상태를 확인해 주세요.')
   const land = field('land')
   const budget = field('budget')
   const page = field('page') || '1'
@@ -37,7 +53,7 @@ export function parseSearch(input: Record<string, unknown>) {
   if (land && !landTypes.includes(land as LandType)) throw new Error('지목을 확인해 주세요.')
   if (budget && !/^\d{1,9}$/.test(budget)) throw new Error('예산은 만 원 단위의 정수로 입력해 주세요.')
   if (!/^[1-9]\d{0,4}$/.test(page)) throw new Error('페이지 번호를 확인해 주세요.')
-  return { region, land: land as LandType | '', budget: budget ? Number(budget) * 10000 : null, page: Number(page) }
+  return { region, status: status as SearchStatus, land: land as LandType | '', budget: budget ? Number(budget) * 10000 : null, page: Number(page) }
 }
 export function won(value: number | null) {
   if (value === null) return '가격 미공개'

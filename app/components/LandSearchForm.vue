@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { landTypes } from '~~/shared/farmland'
+import { landTypes, statusOptions } from '~~/shared/farmland'
 import { provinces, regionOptions } from '~~/shared/regions'
 
 const props = defineProps<{ values?: Record<string, unknown> }>()
@@ -81,6 +81,19 @@ onMounted(() => {
           :key="type"
           :selected="type === values?.land"
         >{{ type }}</option>
+      </select>
+    </label>
+    <label>입찰 상태
+      <select
+        name="status"
+        aria-label="입찰 상태"
+      >
+        <option
+          v-for="(name, key) in statusOptions"
+          :key="key"
+          :value="key"
+          :selected="key === (values?.status || 'active')"
+        >{{ name }}</option>
       </select>
     </label>
     <button
