@@ -25,6 +25,14 @@ export const listings = pgTable('listings', {
 export const population = pgTable('population_monthly', {
   region: text().notNull(), month: text().notNull(), residents: integer().notNull()
 }, t => [primaryKey({ columns: [t.region, t.month] })])
+export const populationSyncParts = pgTable('population_sync_parts', {
+  month: text().notNull(),
+  province: text().notNull(),
+  counts: jsonb().$type<Record<string, number>>(),
+  attemptedAt: timestamp({ withTimezone: true, mode: 'string' }),
+  lastError: text()
+}, t => [primaryKey({ columns: [t.month, t.province] })])
+
 export const trades = pgTable('land_trades', {
   id: text().primaryKey(), region: text().notNull(), town: text().notNull(), land: text().notNull(),
   month: text().notNull(), area: doublePrecision().notNull(), price: bigint({ mode: 'number' }).notNull()

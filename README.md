@@ -44,7 +44,7 @@ pnpm build
 
 - `NUXT_DATABASE_URL`은 앱에서 사용할 PostgreSQL 연결 문자열입니다. Neon에서는 Connect 화면의 Connection pooling을 켠 URL을 사용합니다.
 - `DATABASE_URL_UNPOOLED`에는 같은 Neon 브랜치·DB의 직접 연결 URL을 등록합니다. Drizzle 마이그레이션과 Studio가 이 값을 우선 사용합니다. Neon에서 복사한 SSL 설정을 포함해 저장하고, 개발·Preview·Production은 각 브랜치의 연결 정보를 사용합니다.
-- `DATA_GO_KR_SERVICE_KEY`는 공공데이터포털의 일반 인증키(Decoding)입니다. [온비드 공고목록](https://www.data.go.kr/data/15157216/openapi.do), [공고별 물건정보](https://www.data.go.kr/data/15157220/openapi.do), [국토부 토지 실거래](https://www.data.go.kr/data/15126466/openapi.do)에 대한 활용 권한이 필요합니다.
+- `DATA_GO_KR_SERVICE_KEY`는 공공데이터포털의 일반 인증키(Decoding)입니다. [온비드 공고목록](https://www.data.go.kr/data/15157216/openapi.do), [공고별 물건정보](https://www.data.go.kr/data/15157220/openapi.do), [국토부 토지 실거래](https://www.data.go.kr/data/15126466/openapi.do)에 대한 활용 권한이 필요합니다. 면적과 인구 자동 갱신에는 [온비드 부동산 물건상세](https://www.data.go.kr/data/15157247/openapi.do)와 [행정안전부 법정동별 성·연령별 주민등록 인구수](https://www.data.go.kr/data/15108074/openapi.do)도 승인받아야 합니다.
 - `CRON_SECRET`은 수집 요청용 비밀값입니다. Vercel Cron과 수동 요청 모두 `Authorization: Bearer <CRON_SECRET>`을 사용합니다.
 
 ### 수집 작업
@@ -80,6 +80,13 @@ Vercel의 프로젝트 루트는 `nuxt.config.ts`와 `vercel.json`이 있는 폴
 배포 전 대상 DB에서 `pnpm db:migrate`로 `0005_green_namor`까지 적용한 뒤 앱을 재배포합니다. 기존 데이터는 유지하며 작업은 첫 실행에 자동 등록됩니다. Preview와 Production의 DB가 다르면 각각 마이그레이션해야 합니다.
 
 PostgreSQL 통합 테스트는 별도의 `nonbat_queue_test_*` 이름 DB에서만 실행할 수 있습니다. 해당 연결 문자열을 `TEST_DATABASE_URL`에 지정하고 `pnpm test:integration`을 실행합니다. 이 테스트는 테스트 DB의 공고·작업·실행 기록을 비우므로 개발·운영 DB를 지정하지 않습니다. 일반 테스트 실행에서 변수가 없으면 통합 테스트는 건너뛰고, CI에서는 임시 PostgreSQL 18 서비스로 함께 검증합니다.
+
+## 농지 면적과 인구 갱신
+
+- `GET /api/sync/onbid/areas`는 매시 정각과 30분에 활성 물건의 공식 면적을 확인합니다. 일괄입찰·복수 면적은 비교에서 제외하며 지분 매각은 확인된 공매 면적만 표시합니다. 단일 필지 전체의 총액일 때 ㎡당 최저입찰가를 계산합니다.
+- `GET /api/sync/population`은 매일 09:20, 12:20, 15:20(KST)에 직전 완료 월의 인구를 확인합니다. 성공한 시도는 저장해 다음 실행에서 건너뛰고, 모든 시군구를 검증한 뒤 새 기준월을 한 번에 공개합니다. 최신 월이 이미 적재돼 있으면 외부 API를 호출하지 않습니다.
+- 인구감소지역과 관심지역은 행정안전부고시 제2026-61호(2026-10-20 시행)의 전국 지정 현황을 사용합니다. 매월 갱신하는 주민등록 인구 통계와 별도로 관리합니다.
+- 배포 전에 대상 DB에서 `pnpm db:migrate`를 실행합니다. Preview와 Production의 연결 대상이 다르면 각각 적용합니다.
 
 ## 전국 지역 선택
 

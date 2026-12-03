@@ -10,6 +10,10 @@
       "schedule": "0,30 * * * *"
     },
     {
+      "path": "/api/sync/population",
+      "schedule": "20 0,3,6 * * *"
+    },
+    {
       "path": "/api/sync/trades",
       "schedule": "15 * * * *"
     }
