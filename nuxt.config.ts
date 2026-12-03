@@ -1,0 +1,45 @@
+// https://nuxt.com/docs/api/configuration/nuxt-config
+export default defineNuxtConfig({
+  modules: [
+    '@nuxt/eslint',
+    '@nuxtjs/color-mode',
+    '@pinia/nuxt',
+    '@nuxt/test-utils/module'
+  ],
+
+  devtools: {
+    enabled: true
+  },
+
+  css: ['~/assets/scss/main.scss'],
+
+  colorMode: {
+    preference: 'system',
+    fallback: 'light'
+  },
+
+  runtimeConfig: {
+    databaseUrl: ''
+  },
+
+  routeRules: {
+    '/': { prerender: true }
+  },
+
+  compatibilityDate: '2026-06-30',
+
+  vite: {
+    build: {
+      cssTarget: ['safari12', 'chrome80']
+    }
+  },
+
+  eslint: {
+    config: {
+      stylistic: {
+        commaDangle: 'never',
+        braceStyle: '1tbs'
+      }
+    }
+  }
+})

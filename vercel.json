@@ -1,0 +1,13 @@
+{
+  "framework": "nuxtjs",
+  "crons": [
+    {
+      "path": "/api/sync/onbid",
+      "schedule": "0 * * * *"
+    },
+    {
+      "path": "/api/sync/trades",
+      "schedule": "30 20 * * *"
+    }
+  ]
+}

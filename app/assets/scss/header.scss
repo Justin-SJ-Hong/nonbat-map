@@ -1,0 +1,22 @@
+.site-header {
+  border-bottom: 1px solid #c7d0c6;
+
+  &__content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+
+  &__name {
+    margin-right: 1rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+}
+
+.dark .site-header {
+  border-bottom-color: #526557;
+}

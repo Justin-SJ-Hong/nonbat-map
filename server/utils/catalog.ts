@@ -1,0 +1,42 @@
+import { and, asc, count, desc, eq, gt, lte } from 'drizzle-orm'
+import { listings, population, trades } from '../database/schema'
+import { examples, sampleTime } from '../data/examples'
+import type { parseSearch } from '../../shared/farmland'
+import { createDatabase } from './db'
+
+let connection: ReturnType<typeof createDatabase> | undefined
+export function catalogDb() {
+  const url = useRuntimeConfig().databaseUrl
+  if (!url) return null
+  connection ??= createDatabase(url)
+  return connection.db
+}
+
+export async function searchCatalog(q: ReturnType<typeof parseSearch>) {
+  const db = catalogDb()
+  const size = 12
+  const offset = (q.page - 1) * size
+  if (!db) {
+    const matches = examples.filter(l => l.status === 'open' && l.deadline > sampleTime
+      && (!q.region || l.region === q.region) && (!q.land || l.land === q.land)
+      && (q.budget === null || (l.price !== null && l.price <= q.budget)))
+      .sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity) || a.id.localeCompare(b.id))
+    return { sample: true, asOf: sampleTime, rows: matches.slice(offset, offset + size), pages: Math.ceil(matches.length / size), total: matches.length }
+  }
+  const filter = and(eq(listings.status, 'open'), gt(listings.deadline, new Date().toISOString()),
+    q.region ? eq(listings.region, q.region) : undefined, q.land ? eq(listings.land, q.land) : undefined,
+    q.budget === null ? undefined : lte(listings.price, q.budget))
+  const rows = await db.select().from(listings).where(filter).orderBy(asc(listings.price), asc(listings.id)).limit(size).offset(offset)
+  const [summary] = await db.select({ total: count() }).from(listings).where(filter)
+  const total = summary?.total ?? 0
+  return { sample: false, asOf: new Date().toISOString(), rows, total, pages: Math.ceil(total / size) }
+}
+export async function listingDetail(id: string) {
+  const db = catalogDb()
+  const row = db ? (await db.select().from(listings).where(eq(listings.id, id)).limit(1))[0] : examples.find(l => l.id === id)
+  if (!row) throw createError({ statusCode: 404, statusMessage: 'Listing not found' })
+  const residents = db ? (await db.select().from(population).where(eq(population.region, row.region)).orderBy(desc(population.month)).limit(1))[0] : null
+  const nearby = db ? await db.select().from(trades).where(and(eq(trades.region, row.region), eq(trades.land, row.land))).orderBy(desc(trades.month), asc(trades.id)).limit(5) : []
+  const closed = Date.parse(row.deadline) <= Date.parse(db ? new Date().toISOString() : sampleTime)
+  return { sample: !db, asOf: db ? new Date().toISOString() : sampleTime, row, residents: residents ?? null, nearby, closed }
+}
