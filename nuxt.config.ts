@@ -19,7 +19,8 @@ export default defineNuxtConfig({
   },
 
   runtimeConfig: {
-    databaseUrl: ''
+    databaseUrl: '',
+    vworldApiKey: ''
   },
 
   routeRules: {

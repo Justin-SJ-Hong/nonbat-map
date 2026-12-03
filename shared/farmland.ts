@@ -13,6 +13,7 @@ export interface Listing {
   priceLabel: string
   comparableArea: boolean
   status: 'open' | 'closed' | 'cancelled' | 'scheduled' | 'opening' | 'awarded' | 'unsold' | 'negotiable' | 'unknown'
+  originalAddress?: string | null
   noticeId?: string | null
   deadline: string
   checkedAt: string
@@ -82,4 +83,11 @@ export function bidStatus(listing: Pick<Listing, 'status' | 'deadline'>, now: nu
   }
   const result = results[listing.status] ?? (bidding === '입찰 마감' ? '결과 확인 대기' : '결과 발표 전')
   return { bidding, result }
+}
+
+export interface MapLocation {
+  id: string
+  address: string
+  latitude: number
+  longitude: number
 }

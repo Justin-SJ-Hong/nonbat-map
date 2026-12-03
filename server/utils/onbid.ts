@@ -30,7 +30,7 @@ export function normalizeOnbid(item: Item, checkedAt: string) {
     pbctCdtnNo: String(item.pbctCdtnNo), pbctNo: String(item.pbctNo), cltrScrnGrpCd: '1', cltrPrptDivCd: String(Number(item.prptDivCd))
   })
   return {
-    id: 'onbid-' + ids.join('-'), noticeId: String(item.pbancMngNo || '') || null, region, land, town: address.split(/\s+/).slice(region === '36110' ? 1 : regions[region]!.split(' ').length).join(' '), price,
+    id: 'onbid-' + ids.join('-'), noticeId: String(item.pbancMngNo || '') || null, originalAddress: address, region, land, town: address.split(/\s+/).slice(region === '36110' ? 1 : regions[region]!.split(' ').length).join(' '), price,
     area: null, comparableArea: false, priceLabel: '최저입찰가', deadline, checkedAt,
     status: states[state] ?? 'unknown',
     source: '온비드 · ' + String(item.prptDivNm || '공매'),

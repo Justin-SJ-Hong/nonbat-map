@@ -4,6 +4,7 @@ import type { LandType, Listing } from '../../shared/farmland'
 export const listings = pgTable('listings', {
   id: text().primaryKey(),
   noticeId: text(),
+  originalAddress: text(),
   region: text().notNull(),
   town: text().notNull(),
   land: text().$type<LandType>().notNull(),
@@ -36,4 +37,11 @@ export const syncRuns = pgTable('sync_runs', {
 export const tradeSyncTargets = pgTable('trade_sync_targets', {
   region: text().primaryKey(),
   checkedAt: timestamp({ withTimezone: true, mode: 'string' })
+})
+
+export const geocodes = pgTable('geocodes', {
+  address: text().primaryKey(),
+  latitude: doublePrecision(),
+  longitude: doublePrecision(),
+  checkedAt: timestamp({ withTimezone: true, mode: 'string' }).notNull()
 })

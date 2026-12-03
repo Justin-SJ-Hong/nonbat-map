@@ -144,8 +144,9 @@ if (error.value) setResponseStatus(error.value.statusCode || 500)
         </div>
         <LazyRegionMap
           v-else-if="selected && (mapOpen || wide)"
-          :region="selected.region"
-          :address="selected.town"
+          :rows="data.rows"
+          :selected-id="selected.id"
+          @select="selectedId = $event"
         />
         <p
           v-else

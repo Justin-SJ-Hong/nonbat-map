@@ -112,7 +112,14 @@ button, .action { cursor: pointer; }
 }
 
 .region-map { margin: .75rem 0; }
-.region-map iframe { display: block; width: 100%; height: 20rem; border: 1px solid var(--line); }
+.parcel-map { width: 100%; height: 23rem; border: 1px solid var(--line); z-index: 0; }
+.parcel-marker {
+  display: flex; align-items: center; justify-content: center;
+  background: var(--sheet); color: var(--ink); border: 1px solid var(--brand);
+  border-radius: 7px; font: inherit; font-size: .85rem; white-space: nowrap;
+}
+.parcel-marker.is-selected { background: var(--brand); color: var(--on-brand); z-index: 1000 !important; }
+.parcel-marker:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
 .region-map a { display: block; }
 
 .bid-status { display: grid; gap: .15rem; font-size: .84rem; color: var(--quiet); }
