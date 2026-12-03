@@ -107,6 +107,15 @@ onMounted(() => {
         >{{ name }}</option>
       </select>
     </label>
+    <label>인구감소지역
+      <select name="decline">
+        <option value="">전체 지역</option>
+        <option
+          value="1"
+          :selected="values?.decline === '1'"
+        >지정 지역만</option>
+      </select>
+    </label>
     <button
       class="action primary"
       type="submit"

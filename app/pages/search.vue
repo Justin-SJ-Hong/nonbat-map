@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { won, propertyTypes, regionName, koreanDate } from '~~/shared/farmland'
 
+import { regionDesignation } from '~~/shared/region-designations'
+
 const route = useRoute()
 const { data, error } = await useFetch('/api/listings', { query: computed(() => route.query) })
 const mapOpen = ref(false)
@@ -85,6 +87,7 @@ if (error.value) setResponseStatus(error.value.statusCode || 500)
             >
               <strong>{{ regionName(l.region) }} {{ l.town }} · {{ l.land }}</strong>
               <small>{{ propertyTypes[l.propertyType ?? '0010'] }}{{ l.bundled ? ' · 일괄입찰' : '' }}</small>
+              <small v-if="regionDesignation(l.region)">{{ regionDesignation(l.region) }}</small>
               <BidStatus
                 :listing="l"
                 :as-of="data.asOf"

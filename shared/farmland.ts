@@ -52,6 +52,8 @@ export function parseSearch(input: Record<string, unknown>) {
   const region = district || province
   const status = field('status') || 'active'
   if (!Object.hasOwn(statusOptions, status)) throw new Error('입찰 상태를 확인해 주세요.')
+  const decline = field('decline')
+  if (decline && decline !== '1') throw new Error('인구감소지역 조건을 확인해 주세요.')
   const propertyType = field('propertyType')
   if (propertyType && !Object.hasOwn(propertyTypes, propertyType)) throw new Error('재산 유형을 확인해 주세요.')
   const land = field('land')
@@ -61,7 +63,7 @@ export function parseSearch(input: Record<string, unknown>) {
   if (land && !landTypes.includes(land as LandType)) throw new Error('지목을 확인해 주세요.')
   if (budget && !/^\d{1,9}$/.test(budget)) throw new Error('예산은 만 원 단위의 정수로 입력해 주세요.')
   if (!/^[1-9]\d{0,4}$/.test(page)) throw new Error('페이지 번호를 확인해 주세요.')
-  return { region, propertyType: propertyType as PropertyType | '', status: status as SearchStatus, land: land as LandType | '', budget: budget ? Number(budget) * 10000 : null, page: Number(page) }
+  return { region, declineOnly: decline === '1', propertyType: propertyType as PropertyType | '', status: status as SearchStatus, land: land as LandType | '', budget: budget ? Number(budget) * 10000 : null, page: Number(page) }
 }
 export function won(value: number | null) {
   if (value === null) return '가격 미공개'

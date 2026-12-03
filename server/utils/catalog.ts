@@ -2,6 +2,7 @@ import { and, asc, count, desc, eq, gt, lte, inArray } from 'drizzle-orm'
 import { listings, population, trades } from '../database/schema'
 import { examples, sampleTime } from '../data/examples'
 import { matchesStatus, type parseSearch } from '../../shared/farmland'
+import { isDecliningRegion } from '../../shared/region-designations'
 import { regionScope } from '../../shared/regions'
 import { createDatabase } from './db'
 
@@ -15,7 +16,8 @@ export function catalogDb() {
 
 export async function searchCatalog(q: ReturnType<typeof parseSearch>) {
   const db = catalogDb()
-  const scope = regionScope(q.region)
+  const selectedRegions = regionScope(q.region)
+  const scope = q.declineOnly ? selectedRegions.filter(isDecliningRegion) : selectedRegions
   const size = 12
   const offset = (q.page - 1) * size
   if (!db) {
@@ -34,7 +36,7 @@ export async function searchCatalog(q: ReturnType<typeof parseSearch>) {
       )
   const filter = and(statusFilter,
     q.propertyType ? eq(listings.propertyType, q.propertyType) : undefined,
-    q.region ? inArray(listings.region, scope) : undefined, q.land ? eq(listings.land, q.land) : undefined,
+    q.region || q.declineOnly ? inArray(listings.region, scope) : undefined, q.land ? eq(listings.land, q.land) : undefined,
     q.budget === null ? undefined : lte(listings.price, q.budget))
   const rows = await db.select().from(listings).where(filter).orderBy(asc(listings.price), asc(listings.id)).limit(size).offset(offset)
   const [summary] = await db.select({ total: count() }).from(listings).where(filter)

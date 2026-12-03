@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { regionName, won, koreanDate } from '~~/shared/farmland'
 
+import { designationEffectiveDate, designationSource, regionDesignation } from '~~/shared/region-designations'
+
 const route = useRoute()
 const { data, error, refresh } = await useFetch(() => `/api/listings/${encodeURIComponent(String(route.params.id))}` as const)
 if (!data.value || error.value) throw createError({ statusCode: error.value?.statusCode ?? 404, statusMessage: 'Unable to load listing' })
@@ -68,11 +70,12 @@ onBeforeUnmount(() => {
       rel="noopener noreferrer"
     >공고 원문 보기 ↗</a>
     <h2>지역 정보</h2>
-    <p v-if="['43760', '47730'].includes(row.region)">
-      인구감소지역 · 2026년 10월 20일 지정 기준 <a href="https://www.mois.go.kr/frt/sub/a06/b06/populationDecline/screen.do">행정안전부 지정 현황</a>
+    <p v-if="regionDesignation(row.region)">
+      {{ regionDesignation(row.region) }} · {{ designationEffectiveDate }} 시행
+      <a :href="designationSource">행정안전부 지정 현황</a>
     </p>
     <p v-else>
-      <a href="https://www.mois.go.kr/frt/sub/a06/b06/populationDecline/screen.do">인구감소지역 지정 현황 확인</a>
+      <a :href="designationSource">행정안전부 지정 현황</a>
     </p>
     <p v-if="data.residents">
       주민등록 인구 {{ data.residents.residents.toLocaleString('ko-KR') }}명 · {{ data.residents.month }} 기준
